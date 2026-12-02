@@ -597,10 +597,25 @@ def G_SWITCH(ls, i, s, c):
     return CommandIR(0x0E, [count, func], name="GEO_SWITCH_CASE"), False, i
 
 
+# Valid modes in camera.h (CAMERA_MODE_NONE through CAMERA_MODE_SPIRAL_STAIRS,
+# skipping 0x05, 0x07, and 0x0F. 0x12 NEWCAM and 0x13 ROM_HACK are coopdx extensions).
+_VALID_CAMERA_MODES = {0, 1, 2, 3, 4, 6, 8, 9, 10, 11, 12, 13, 14, 16, 17}
+# SM64 Editor's camera dropdown includes "05/07/0F - Unmoving", which have no handler
+# in camera.c's Lakitu switch. Remap to CAMERA_MODE_CLOSE (4) or CAMERA_MODE_FREE_ROAM (16).
+_CAMERA_MODE_FALLBACK = {5: 4, 7: 4, 15: 16}
+
+
+def _coopdx_camera_mode(mode: int) -> int:
+    if mode in _VALID_CAMERA_MODES:
+        return mode
+    return _CAMERA_MODE_FALLBACK.get(mode, 16)
+
+
 def G_CAM(ls, i, s, c):
     t = to_signed16(ls[0] & 0xFFFF)
     x1, y1, z1, x2, y2, z2 = map(to_signed16, CMD_HHHHHH_unpack(ls[1:4]))
     func = resolve_geo_asm(ls[4], geo_camera_callbacks) or "geo_camera_main"
+    t = _coopdx_camera_mode(t)
     return CommandIR(0x0F, [t, x1, y1, z1, x2, y2, z2, func], name="GEO_CAMERA"), False, i
 
 
